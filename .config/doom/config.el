@@ -112,3 +112,39 @@
 
 (after! dockerfile-mode
   (setq dockerfile-docker-command "podman"))
+
+;;; Email: mu4e + mbsync (Gmail)
+;; mu and isync come from the fedora distrobox. Mail syncs into ~/Mail/gmail
+;; using ~/.config/isyncrc. The address and app password are kept in
+;; ~/.authinfo.gpg (outside this repo), so nothing personal is stored here:
+;;   machine imap.gmail.com login ADDRESS password APP-PASSWORD port 993
+;;   machine smtp.gmail.com login ADDRESS password APP-PASSWORD port 587
+;; Opening mu4e decrypts that file once (GPG passphrase prompt), which also
+;; primes gpg-agent so background mbsync runs can read it.
+(after! mu4e
+  (require 'auth-source)
+  (let ((address (plist-get (car (auth-source-search :host "imap.gmail.com" :max 1))
+                            :user)))
+    (unless address
+      (user-error "No imap.gmail.com entry in auth-sources (~/.authinfo.gpg)"))
+    (set-email-account! "gmail"
+                        `((user-mail-address      . ,address)
+                          (smtpmail-smtp-user     . ,address)
+                          (smtpmail-smtp-server   . "smtp.gmail.com")
+                          (smtpmail-smtp-service  . 587)
+                          (smtpmail-stream-type   . starttls)
+                          (mu4e-sent-folder       . "/gmail/[Gmail]/Sent Mail")
+                          (mu4e-drafts-folder     . "/gmail/[Gmail]/Drafts")
+                          (mu4e-trash-folder      . "/gmail/[Gmail]/Trash")
+                          (mu4e-refile-folder     . "/gmail/[Gmail]/All Mail"))
+                        t))
+  (setq mu4e-update-interval 300          ; run mbsync every 5 minutes
+        ;; Gmail exposes labels as folders, so messages don't really move.
+        mu4e-index-cleanup nil
+        mu4e-index-lazy-check t
+        mu4e-maildir-shortcuts
+        '((:maildir "/gmail/Inbox"             :key ?i)
+          (:maildir "/gmail/[Gmail]/Sent Mail" :key ?s)
+          (:maildir "/gmail/[Gmail]/Starred"   :key ?S)
+          (:maildir "/gmail/[Gmail]/Drafts"    :key ?d)
+          (:maildir "/gmail/[Gmail]/All Mail"  :key ?a))))
