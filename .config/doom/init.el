@@ -149,7 +149,7 @@
        ;;lean              ; for folks with too much to prove
        ;;ledger            ; be audit you can be
        ;;(lua +lsp +tree-sitter)               ; one-based indices? one-based indices
-       (markdown +lsp)         ; writing docs for people to ignore
+       (markdown +lsp +tree-sitter)         ; writing docs for people to ignore
        ;;nim               ; python + lisp at the speed of c
        ;;(nix +lsp +tree-sitter)               ; I hereby declare "nix geht mehr!"
        ;;ocaml             ; an objective camel
@@ -178,7 +178,7 @@
        ;;(zig +lsp +tree-sitter)               ; C, but simpler
 
        :email
-       ;;(mu4e +org +gmail)
+       (mu4e +mbsync +org +gmail)
        ;;notmuch
        ;;(wanderlust +gmail)
 
