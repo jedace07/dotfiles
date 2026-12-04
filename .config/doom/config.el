@@ -76,16 +76,27 @@
 ;; they are implemented.
 ;; OPTIONAL configuration
 ;; OPTIONAL configuration
-(after! gptel
-  gptel-model   'Qwen3.6-35B-A3B-MTP
-  gptel-backend (gptel-make-openai "llama-cpp"
-                  :stream t
-                  :protocol "http"
-                  :host "localhost:9931"
-                  :models '(Qwen3.6-35B-A3B))
-  (gptel-make-gh-copilot "Copilot" :host "api.githubcopilot.com")
-  (gptel-make-openai-oauth "sam altman"))
+(setq llm-warn-on-nonfree nil)
 
+(after! ellama
+  (require 'llm-openai)
+  (require 'llm-claude)
+  (let (;; Local llama.cpp / RamaLama server, disabled for now:
+        ;; (local (make-llm-openai-compatible
+        ;;         :url "http://127.0.0.1:9931/v1"
+        ;;         :chat-model "Qwen3.5-9B-GGUF"))
+        (claude (make-llm-claude
+                 ;; The API key lives in ~/.authinfo.gpg (outside this repo)
+                 ;; and is read lazily on each request, never stored here.
+                 :key (lambda ()
+                        (require 'auth-source)
+                        (or (auth-source-pick-first-password :host "api.anthropic.com")
+                            (user-error "No api.anthropic.com entry in auth-sources")))
+                 :chat-model "claude-opus-5-5")))
+    (setopt ellama-provider claude
+            ellama-providers `(("claude" . ,claude)
+                               ;; ("local" . ,local)
+                               ))))
 (after! emms-player-mpv
   (setq emms-player-mpv-command-name "flatpak"
         emms-player-mpv-parameters
