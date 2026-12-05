@@ -1,0 +1,33 @@
+# mbsync (isync >= 1.5) config -- symlinked to ~/.config/isyncrc
+#
+# No credentials live here. The login and app password are read from
+# ~/.authinfo.gpg (outside this repo), which mu4e/smtpmail also use:
+#   machine imap.gmail.com login ADDRESS password APP-PASSWORD port 993
+#   machine smtp.gmail.com login ADDRESS password APP-PASSWORD port 587
+# gpg runs with --batch, so it never hangs waiting on a pinentry; the
+# passphrase comes from gpg-agent's cache (Emacs primes it when mu4e starts).
+
+IMAPAccount gmail
+Host imap.gmail.com
+Port 993
+TLSType IMAPS
+AuthMechs LOGIN
+UserCmd "gpg --batch -q -d ~/.authinfo.gpg | awk '/^machine imap[.]gmail[.]com / {for (i = 1; i < NF; i++) if ($i ~ /^login$/) print $(i+1)}'"
+PassCmd "gpg --batch -q -d ~/.authinfo.gpg | awk '/^machine imap[.]gmail[.]com / {for (i = 1; i < NF; i++) if ($i ~ /^password$/) print $(i+1)}'"
+
+IMAPStore gmail-remote
+Account gmail
+
+MaildirStore gmail-local
+SubFolders Verbatim
+Path ~/Mail/gmail/
+Inbox ~/Mail/gmail/Inbox
+
+Channel gmail
+Far :gmail-remote:
+Near :gmail-local:
+Patterns "INBOX" "[Gmail]/Sent Mail" "[Gmail]/Drafts" "[Gmail]/Trash" "[Gmail]/Starred" "[Gmail]/All Mail"
+Create Near
+Expunge Both
+SyncState *
+CopyArrivalDate yes
