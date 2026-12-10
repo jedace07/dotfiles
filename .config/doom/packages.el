@@ -49,4 +49,4 @@
 ;; (unpin! t)
 (package! vlf)
 (package! pandoc-mode)
-(package! ellama)
+(package! gptel-agent)  ; gptel itself comes from :tools llm

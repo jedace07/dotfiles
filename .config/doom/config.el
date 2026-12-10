@@ -76,27 +76,69 @@
 ;; they are implemented.
 ;; OPTIONAL configuration
 ;; OPTIONAL configuration
+;; Emacs runs in the fedora distrobox with no terminal, and the only pinentry
+;; there is pinentry-curses, which needs one. Ask for GPG passphrases in the
+;; minibuffer instead (gpg-agent.conf has allow-loopback-pinentry).
+(setq epg-pinentry-mode 'loopback)
+
 (setq llm-warn-on-nonfree nil)
 
-(after! ellama
-  (require 'llm-openai)
-  (require 'llm-claude)
-  (let (;; Local llama.cpp / RamaLama server, disabled for now:
-        ;; (local (make-llm-openai-compatible
-        ;;         :url "http://127.0.0.1:9931/v1"
-        ;;         :chat-model "Qwen3.5-9B-GGUF"))
-        (claude (make-llm-claude
-                 ;; The API key lives in ~/.authinfo.gpg (outside this repo)
-                 ;; and is read lazily on each request, never stored here.
-                 :key (lambda ()
-                        (require 'auth-source)
-                        (or (auth-source-pick-first-password :host "api.anthropic.com")
-                            (user-error "No api.anthropic.com entry in auth-sources")))
-                 :chat-model "claude-opus-5-5")))
-    (setopt ellama-provider claude
-            ellama-providers `(("claude" . ,claude)
-                               ;; ("local" . ,local)
-                               ))))
+;; LLM credentials are kept apart from mail credentials:
+;;   ~/.authinfo.gpg      mail only (mu4e, smtpmail, mbsync), "Mail auth" GPG key
+;;   ~/.authinfo-llm.gpg  LLM API keys only, "LLM auth" GPG key, one line per
+;;                        provider host, e.g.:
+;;     machine api.anthropic.com password API-KEY
+;; Keys are read lazily from the LLM file alone, and only when a request
+;; actually goes to that provider, so the local model never decrypts anything
+;; and no LLM backend ever touches the mail file.
+(defvar my/llm-authinfo-file "~/.authinfo-llm.gpg")
+
+(defun my/llm-api-key (host)
+  "Return the API key for HOST from `my/llm-authinfo-file' only."
+  (require 'auth-source)
+  (unless (file-exists-p my/llm-authinfo-file)
+    (user-error "No %s; create it with a `machine %s password ...' line"
+                my/llm-authinfo-file host))
+  (let ((auth-sources (list my/llm-authinfo-file)))
+    (or (auth-source-pick-first-password :host host)
+        (user-error "No %s entry in %s" host my/llm-authinfo-file))))
+
+;;; gptel (from :tools llm) + gptel-agent
+(after! gptel
+  ;; Any backend without its own :key looks up its host in the LLM file only.
+  (setq gptel-api-key
+        (lambda () (my/llm-api-key (gptel-backend-host gptel-backend))))
+
+  ;; Claude: not set up yet. Add an api.anthropic.com line to the LLM file and
+  ;; pick it from gptel's menu (SPC o l m) -> Model.
+  (gptel-make-anthropic "Claude"
+    :stream t
+    :key (lambda () (my/llm-api-key "api.anthropic.com"))
+    :models '(claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5))
+
+  ;; Default: local llmman server (the `sh.brew.llmman' user service, no key). Model names must be
+  ;; the full reference `llmman list' shows; a bare name is looked up on
+  ;; docker.io/ai.
+  (setq gptel-backend
+        (gptel-make-openai "llmman"
+          :host "127.0.0.1:17434"  ; sh.brew.llmman service, llmman's default port
+          :protocol "http"
+          :endpoint "/v1/chat/completions"
+          :stream t
+          :models `((,(intern "hf.co/unsloth/Qwen3.5-9B-GGUF:latest")
+                     :description "Qwen 3.5 9B (local, llmman)"
+                     :capabilities (media tool-use reasoning)
+                     :mime-types ("image/jpeg" "image/png" "image/webp"))))
+        gptel-model (intern "hf.co/unsloth/Qwen3.5-9B-GGUF:latest")))
+
+;; Agents and Agent Skills. Skills are read from the standard folders,
+;; including ~/.agents/skills and ~/.claude/skills (`gptel-agent-skill-dirs').
+;; Start a session with M-x gptel-agent, or apply the gptel-agent preset from
+;; gptel's menu in any buffer.
+(use-package! gptel-agent
+  :after gptel
+  :config (gptel-agent-update))
+
 (after! emms-player-mpv
   (setq emms-player-mpv-command-name "flatpak"
         emms-player-mpv-parameters
@@ -116,7 +158,8 @@
 ;;; Email: mu4e + mbsync (Gmail)
 ;; mu and isync come from the fedora distrobox. Mail syncs into ~/Mail/gmail
 ;; using ~/.config/isyncrc. The address and app password are kept in
-;; ~/.authinfo.gpg (outside this repo), so nothing personal is stored here:
+;; ~/.authinfo.gpg (outside this repo, mail-only; LLM keys live in
+;; `my/llm-authinfo-file'), so nothing personal is stored here:
 ;;   machine imap.gmail.com login ADDRESS password APP-PASSWORD port 993
 ;;   machine smtp.gmail.com login ADDRESS password APP-PASSWORD port 587
 ;; Opening mu4e decrypts that file once (GPG passphrase prompt), which also
