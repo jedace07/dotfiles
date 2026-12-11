@@ -191,3 +191,13 @@
           (:maildir "/gmail/[Gmail]/Starred"   :key ?S)
           (:maildir "/gmail/[Gmail]/Drafts"    :key ?d)
           (:maildir "/gmail/[Gmail]/All Mail"  :key ?a))))
+
+;; Large files: Emacs handles a few hundred MB fine, so only hand files above
+;; 500 MB to VLF. `vlf-application' is 'dont-ask (custom.el), so they open in
+;; VLF without a prompt.
+(setq large-file-warning-threshold (* 500 1024 1024))
+(require 'vlf-setup)  ; the hook that offers VLF; tiny, so load it eagerly
+
+;; pandoc-mode: on in Markdown buffers, with each file's saved settings loaded.
+(add-hook 'markdown-mode-hook #'pandoc-mode)
+(add-hook 'pandoc-mode-hook #'pandoc-load-default-settings)

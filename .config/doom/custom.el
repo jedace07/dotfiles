@@ -4,13 +4,9 @@
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
- '(image-dired-external-viewer "/var/lib/flatpak/exports/bin/org.gnome.Loupe")
+ '(image-dired-external-viewer "distrobox-host-exec /var/home/jed/.local/bin/flowa")
  '(image-use-external-converter t)
- '(package-selected-packages '(systemd vterm))
  '(pdf-misc-print-program-executable "/usr/bin/lp")
- '(transmission-refresh-modes
-   '(transmission-mode transmission-files-mode transmission-info-mode
-     transmission-peers-mode))
  '(vlf-application 'dont-ask))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
